@@ -1,0 +1,115 @@
+/* Mantener el tema y las áreas seguras a anchuras reducidas. */
+.grow,
+.profile-cover > *,
+.gym-profile-level > *,
+.rank > *,
+.metric-card > * {
+  min-width: 0;
+}
+.hero,
+.profile-cover,
+.panel,
+.rank,
+dialog,
+.metric-card,
+.tile,
+.award-category {
+  overflow-wrap: anywhere;
+}
+dialog h2:focus {
+  outline: none;
+}
+dialog .modal-feedback:not(:empty) {
+  padding: 10px;
+  background: var(--petrol);
+  color: white;
+  border-radius: 10px;
+}
+dialog .modal-feedback:empty {
+  display: none;
+}
+dialog .modal-closebar {
+  position: sticky;
+  top: 0;
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 8px;
+  z-index: 20;
+  background: var(--bg);
+  height: auto !important;
+}
+.modal-close-x {
+  padding: 0;
+  min-width: 40px;
+}
+dialog :focus-visible {
+  scroll-margin-top: 70px;
+}
+dialog input,
+dialog select,
+dialog textarea {
+  min-width: 0;
+  max-width: 100%;
+}
+button:focus-visible,
+select:focus-visible,
+input:focus-visible,
+textarea:focus-visible {
+  outline: 3px solid #f2c230;
+  outline-offset: 2px;
+}
+.light button:focus-visible,
+.light select:focus-visible,
+.light input:focus-visible,
+.light textarea:focus-visible {
+  outline-color: #467d80;
+}
+#notice:not(:empty) {
+  pointer-events: none;
+}
+@media (max-width: 600px) {
+  .header select {
+    flex: 1;
+    min-width: 0;
+  }
+  .header {
+    gap: 8px;
+  }
+  .header .logo {
+    font-size: 30px;
+  }
+  .header .bell-button {
+    flex: none;
+  }
+  dialog input,
+  dialog select,
+  dialog textarea,
+  .welcome input {
+    font-size: 16px;
+  }
+  .profile-cover .grow {
+    width: 100%;
+  }
+  .gym-profile-level {
+    flex-wrap: wrap;
+  }
+}
+.session-info {
+  display: grid;
+  min-width: 0;
+}
+.session-bar {
+  overflow-wrap: anywhere;
+}
+@media (max-width: 480px) {
+  .training-hero .big-action {
+    font-size: clamp(17px, 5vw, 20px);
+  }
+  .hero-clock {
+    padding-inline: 10px;
+  }
+  dialog .stat {
+    font-size: clamp(19px, 6vw, 27px);
+  }
+}
