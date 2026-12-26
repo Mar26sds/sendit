@@ -19,7 +19,7 @@ function socialAwardName(key) {
 }
 function socialAwardCard(a) {
   const league=a.kind==='league', medal=['🥇','🥈','🥉'][Number(a.position)-1]||'🏅';
-  return '<div class="social-medal"><span aria-hidden="true">'+(league?medal:'🏅')+'</span><strong>'+esc(league?a.position+'º · '+a.label:socialAwardName(a.label))+'</strong><small>'+esc(league?[a.gym_name,a.category==='general'?'General':'División',a.earned_at?new Date(a.earned_at).getFullYear():''].filter(Boolean).join(' · '):'Logro personal')+'</small></div>';
+  return '<div class="social-medal"><span aria-hidden="true">'+(league?medal:'🏅')+'</span><strong>'+esc(league?a.position+'º · '+a.label:socialAwardName(a.label))+'</strong><small>'+esc(league?[a.gym_name,a.category==='private'?'Liga privada':a.category==='general'?'General':'División',a.earned_at?new Date(a.earned_at).getFullYear():''].filter(Boolean).join(' · '):'Logro personal')+'</small></div>';
 }
 const socialMetricLabel={attempts:'Pegues',completed:'Encadenados',flashes:'Flashes',sessions:'Entrenamientos',duration:'Tiempo'};
 function socialMetrics(stats={}) {

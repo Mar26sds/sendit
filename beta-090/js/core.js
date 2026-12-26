@@ -318,6 +318,9 @@ async function boot(u) {
       g.find((x) => x.id === f.find((y) => y.is_primary)?.gym_id)?.id ||
       g.find((x) => f.some((y) => y.gym_id === x.id))?.id ||
       '';
+    const legal=await q(api.rpc('sendit_legal_status'));
+    if(epoch!==authEpoch||user?.id!==u.id)return;
+    if(!legal?.accepted){legalGate(legal?.version||legalVersion);return;}
     if (!profile.username || !gym) {
       onboard();
       return;
@@ -325,6 +328,7 @@ async function boot(u) {
     await load();
     if (epoch === authEpoch) {
       render();
+      if(privateLeagueInvite && /^[0-9a-f]{32}$/.test(privateLeagueInvite))privateJoinUI(privateLeagueInvite);
       return true;
     }
   } catch (e) {

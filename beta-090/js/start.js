@@ -4,7 +4,8 @@ function welcome(mode = authMode) {
   const reg = mode === 'register',
     reset = mode === 'reset',
     recover = mode === 'recover';
-  root.innerHTML = `<div class="welcome"><section>${logo}<p style="letter-spacing:2px;color:#f2c230;font-weight:700">CLIMB. LOG. REPEAT.</p><h1>${recover ? 'Nueva contraseña' : reset ? 'Recupera tu cuenta' : 'Tu escalada, sin límites.'}</h1><p>Registra, progresa y comparte cada bloque.</p><form id="auth" class="stack">${recover ? '' : '<label>Correo electrónico<input name="email" type="email" autocomplete="email" required></label>'}${reset ? '' : `<label>Contraseña<input name="password" type="password" minlength="8" autocomplete="${reg || recover ? 'new-password' : 'current-password'}" required></label>`}<button class="primary">${recover ? 'Guardar contraseña' : reset ? 'Enviar enlace' : reg ? 'Crear cuenta' : 'Iniciar sesión'}</button></form><div class="stack" style="margin-top:12px">${recover ? '' : btn(reg || reset ? 'Volver a iniciar sesión' : 'Crear una cuenta', `welcome('${reg || reset ? 'login' : 'register'}')`)}${mode === 'login' ? btn('He olvidado mi contraseña', "welcome('reset')") : ''}</div><p style="margin-top:18px"><small>Sendit. · v${beta ? '0.7.3' : '0.9.0-dev'}</small></p></section></div>`;
+  root.innerHTML = `<div class="welcome"><section>${logo}<p style="letter-spacing:2px;color:#f2c230;font-weight:700">CLIMB. LOG. REPEAT.</p><h1>${recover ? 'Nueva contraseña' : reset ? 'Recupera tu cuenta' : 'Tu escalada, sin límites.'}</h1><p>Registra, progresa y comparte cada bloque.</p><form id="auth" class="stack">${recover ? '' : '<label>Correo electrónico<input name="email" type="email" autocomplete="email" required></label>'}${reset ? '' : `<label>Contraseña<input name="password" type="password" minlength="8" autocomplete="${reg || recover ? 'new-password' : 'current-password'}" required></label>`}${reg?legalChecks():''}<button class="primary">${recover ? 'Guardar contraseña' : reset ? 'Enviar enlace' : reg ? 'Crear cuenta' : 'Iniciar sesión'}</button></form><div class="stack" style="margin-top:12px">${recover ? '' : btn(reg || reset ? 'Volver a iniciar sesión' : 'Crear una cuenta', `welcome('${reg || reset ? 'login' : 'register'}')`)}${mode === 'login' ? btn('He olvidado mi contraseña', "welcome('reset')") : ''}</div><p style="margin-top:18px"><small>Sendit. · v${beta ? '0.7.3' : '0.9.0-dev'}</small></p></section></div>`;
+  $('.welcome section')?.insertAdjacentHTML('beforeend',legalLinks());
   if (!beta && (mode === 'login' || mode === 'register'))
     $('.welcome section')?.insertAdjacentHTML('beforeend', installBanner());
   form('#auth', async (f) => {
@@ -18,6 +19,7 @@ function welcome(mode = authMode) {
       await q(api.auth.resetPasswordForEmail(email, { redirectTo: URL_SITE }));
       toast('Si la cuenta existe, recibirás un correo.');
     } else if (reg) {
+      if(!f.has('adult')||!f.has('terms')||!f.has('privacy'))return toast('Confirma los tres apartados');
       let r = await q(api.auth.signUp({ email, password, options: { emailRedirectTo: URL_SITE } }));
       if (!r.session) {
         welcome('login');

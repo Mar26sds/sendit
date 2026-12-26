@@ -37,3 +37,16 @@
   .social-person button{flex:none}
   .social-awards{grid-template-columns:repeat(auto-fit,minmax(94px,1fr))}
 }
+
+.private-list-card{display:grid;width:100%;text-align:left;gap:6px;margin:10px 0}
+.private-block-picker{max-height:240px;overflow:auto;padding:8px}
+.private-block{display:flex;align-items:flex-start;gap:12px}
+.private-photo{width:100px;height:110px;flex-shrink:0;border-radius:8px;background:var(--bg);overflow:hidden;display:grid;place-items:center}
+.private-photo img{width:100%;height:100%;object-fit:cover}
+.private-rank{padding:10px;display:flex;gap:12px;align-items:center;text-align:left}
+.private-rank small{font-size:11px}
+@media(max-width:370px){.private-photo{width:76px;height:90px}}
+
+.legal-links{display:flex;flex-wrap:wrap;gap:12px;margin:18px 0;font-size:13px}
+.legal-check{display:flex;align-items:flex-start;gap:10px;line-height:1.55;text-align:left}
+.legal-check input{flex:none;margin:3px 0 0;width:20px;min-height:20px}
