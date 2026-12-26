@@ -294,6 +294,9 @@ async function boot(u) {
     const suspended = await q(api.rpc('is_account_suspended'));
     if (epoch !== authEpoch) return;
     if (suspended) {
+      const pending=await q(api.rpc('sendit_my_erasure_pending'));
+      if(epoch!==authEpoch)return;
+      if(pending){pendingErasureUI();return;}
       root.innerHTML =
         '<main class="app"><h2>Cuenta suspendida</h2>' + btn('Cerrar sesión', 'logout()') + '</main>';
       return;

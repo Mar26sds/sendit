@@ -417,7 +417,7 @@ function newBlock(id) {
   });
 }
 function reportBlock(id) {
-  modal.innerHTML = `<h2>Reportar bloque</h2><form id="report"><select aria-label="Motivo" name="reason"><option value="removed">Retirado</option><option value="duplicate">Duplicado</option><option value="other">Otro</option></select><textarea aria-label="Detalles" name="description" placeholder="Detalles"></textarea><button class="primary">Enviar aviso</button></form>${btn('Cancelar', 'closeModal()')}`;
+  modal.innerHTML = `<h2>Reportar bloque</h2><form id="report"><select aria-label="Motivo" name="reason"><option value="removed">Retirado</option><option value="duplicate">Duplicado</option><option value="other">Foto con personas, datos personales o contenido inapropiado / Otro</option></select><textarea aria-label="Detalles" name="description" placeholder="Detalles"></textarea><button class="primary">Enviar aviso</button></form>${btn('Cancelar', 'closeModal()')}`;
   form('#report', async (f) => {
     await q(
       api.rpc('report_block', {
