@@ -73,7 +73,7 @@ function followList() {
             let outgoing = x.follower_id === user.id,
               id = outgoing ? x.followed_id : x.follower_id,
               name = names.get(id);
-            return `<div class="panel"><strong>${esc(name ? '@' + name : beta ? id.slice(0, 8) : 'Usuario de Sendit')}</strong><p><small>${outgoing ? 'Siguiendo' : 'Seguidor'} · ${x.status === 'pending' ? 'Pendiente' : x.status === 'accepted' ? 'Aceptado' : 'Sin confirmar'}</small></p>${!outgoing && x.status === 'pending' ? btn('Aceptar solicitud', `accept('${tokenId(id)}')`, 'primary') : ''}${btn('Eliminar', `unfollow('${tokenId(x.follower_id)}','${tokenId(x.followed_id)}')`)}</div>`;
+            return `<div class="panel"><strong>${esc(name ? '@' + name : beta ? id.slice(0, 8) : 'Usuario de Sendit')}</strong><p><small>${outgoing ? 'Siguiendo' : 'Seguidor'} · ${x.status === 'pending' ? 'Pendiente' : x.status === 'accepted' ? 'Aceptado' : 'Sin confirmar'}</small></p>${!outgoing && x.status === 'pending' ? btn('Aceptar solicitud', `accept('${tokenId(id)}')`, 'primary') : ''}${btn('Ver perfil', `socialOpenProfile('${tokenId(id)}')`)}${btn('Eliminar', `unfollow('${tokenId(x.follower_id)}','${tokenId(x.followed_id)}')`)}</div>`;
           })
           .join('') || '<p>No hay conexiones.</p>'
       }${btn('Cerrar', 'closeModal()')}`,
@@ -256,6 +256,18 @@ async function collectNotifications() {
       ticket: r.ticket_id,
       actionLabel: 'Ver respuesta',
     });
+  const [socialNotices, newAwards] = await Promise.all([
+    category('comunidad', () => q(api.rpc('sendit_social_notifications'))),
+    category('logros sociales', () => q(api.rpc('sendit_social_award_notices')))
+  ]);
+  check();
+  for (const n of socialNotices || []) items.push({k:n.key,t:n.kind==='like'?'Nuevo me gusta':'Nuevo comentario',d:'@'+n.username+(n.kind==='like'?' ha indicado que le gusta tu actividad.':' ha comentado tu actividad.'),at:n.created_at,action:'social',activity:n.activity_id,actionLabel:'Ver actividad'});
+  for(const a of newAwards||[]) {
+    const k=a.kind==='medal'?'medal:'+a.source_key:'achievement:'+a.source_key;
+    const existing=items.find(n=>n.k===k);
+    const award={k,t:a.kind==='medal'?'Nueva medalla de liga':'¡Nuevo logro!',d:a.kind==='medal'?a.position+'º · '+a.label:socialAwardName(a.label),at:a.created_at,award:true};
+    if(existing)Object.assign(existing,award);else items.push(award);
+  }
   return { items: items.sort((a, b) => Date.parse(b.at) - Date.parse(a.at)), failed };
 }
 async function pollNotices(force = false) {
@@ -289,13 +301,20 @@ async function pollNotices(force = false) {
       (x) =>
         !notificationReads.includes(x.k) &&
         !noticePollSeen.has(x.k) &&
-        ['follow', 'support'].includes(x.action),
+        ['follow', 'support', 'social'].includes(x.action),
     );
     if (noticePollUser === uid && fresh.length)
       toast(fresh.length === 1 ? fresh[0].t : `${fresh.length} nuevas notificaciones`);
     noticePollUser = uid;
     if (!failed.length) noticePollSeen = new Set(items.map((x) => x.k));
     drawNotificationBadge();
+    if (!modal.open && !busy) {
+      const awards=items.filter(x=>x.award&&!notificationReads.includes(x.k));
+      if(awards.length) {
+        show('<div class="social-celebration"><span aria-hidden="true">🏅</span><h2>¡Buen trabajo!</h2>'+awards.slice(0,5).map(a=>'<p><strong>'+esc(a.d)+'</strong></p>').join('')+(awards.length>5?'<p>Y '+(awards.length-5)+' más</p>':'')+btn('¡Genial!', 'closeModal()', 'primary')+'</div>');
+        await markRows(awards);
+      }
+    }
   } catch (e) {
     if (e !== obsolete) console.warn('No se pudieron actualizar los avisos');
   } finally {
@@ -348,6 +367,7 @@ async function openNotice(i) {
     if (version !== dialogVersion || !modal.open) return;
     if (n.action === 'support') openSupportNotification(n.ticket);
     else if (n.action === 'follow') showFollowerNotice(n.followerId);
+    else if (n.action === 'social') socialOpenActivity(n.activity);
   } catch (e) {
     if (e !== obsolete) toast(e.message);
   }

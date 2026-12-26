@@ -294,6 +294,9 @@ async function boot(u) {
     const suspended = await q(api.rpc('is_account_suspended'));
     if (epoch !== authEpoch) return;
     if (suspended) {
+      const pending=await q(api.rpc('sendit_my_erasure_pending'));
+      if(epoch!==authEpoch)return;
+      if(pending){pendingErasureUI();return;}
       root.innerHTML =
         '<main class="app"><h2>Cuenta suspendida</h2>' + btn('Cerrar sesión', 'logout()') + '</main>';
       return;
@@ -318,6 +321,9 @@ async function boot(u) {
       g.find((x) => x.id === f.find((y) => y.is_primary)?.gym_id)?.id ||
       g.find((x) => f.some((y) => y.gym_id === x.id))?.id ||
       '';
+    const legal=await q(api.rpc('sendit_legal_status'));
+    if(epoch!==authEpoch||user?.id!==u.id)return;
+    if(!legal?.accepted){legalGate(legal?.version||legalVersion);return;}
     if (!profile.username || !gym) {
       onboard();
       return;
@@ -325,6 +331,7 @@ async function boot(u) {
     await load();
     if (epoch === authEpoch) {
       render();
+      if(privateLeagueInvite && /^[0-9a-f]{32}$/.test(privateLeagueInvite))privateJoinUI(privateLeagueInvite);
       return true;
     }
   } catch (e) {
@@ -376,7 +383,7 @@ function switchGym(g) {
   const sid = currentSession.id;
   show(`<h2>Entrenamiento en curso</h2><p>Estás entrenando en ${esc(from)}. ¿Quieres finalizar antes de cambiar a ${esc(target.name)}?</p>
     <p>Si lo dejas abierto, los pegues del nuevo rocódromo quedarán fuera de ese entrenamiento.</p>
-    <div class="stack"><button id="finish-switch" class="primary">Finalizar y cambiar</button>
+    <label class="social-toggle"><span>Solo yo · no compartir al terminar</span><input id="switch-private" type="checkbox" class="check"></label><label>Nota (opcional)<textarea id="switch-note" maxlength="1000"></textarea></label><div class="stack"><button id="finish-switch" class="primary">Finalizar y cambiar</button>
     <button id="keep-switch">Cambiar y mantener abierto</button>${btn('Cancelar', 'closeModal()')}</div>`);
   const version = dialogVersion;
   const choose = (finish) => {
@@ -386,18 +393,19 @@ function switchGym(g) {
       toast('El entrenamiento ha cambiado. Selecciona de nuevo el rocódromo.');
       return;
     }
+    const privateSession = !!$('#switch-private')?.checked, note = $('#switch-note')?.value || '';
     closeModal();
-    commitGymSwitch(g, finish ? sid : null);
+    commitGymSwitch(g, finish ? sid : null, privateSession, note);
   };
   $('#finish-switch').onclick = () => choose(true);
   $('#keep-switch').onclick = () => choose(false);
 }
-function commitGymSwitch(g, sid = null) {
+function commitGymSwitch(g, sid = null, privateSession = false, note = '') {
   return run(async () => {
     let summary;
     if (sid) {
       try {
-        summary = await q(api.rpc('finish_training', { target_session: sid }));
+        summary = await q(api.rpc('sendit_social_finish', { target_session: sid, private_session: privateSession, session_note: note }));
         if (!summary) throw Error('Cierre sin confirmar');
       } catch (e) {
         if (e === obsolete) throw e;

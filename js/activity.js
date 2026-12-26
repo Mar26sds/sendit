@@ -212,7 +212,7 @@ function render() {
     .map((g) => `<option value="${tokenId(g.id)}" ${g.id === gym ? 'selected' : ''}>${esc(g.name)}</option>`)
     .join(
       '',
-    )}</select></header>${activeSession() && (beta || tab !== 'Inicio') ? `<div class="panel session-bar ${beta ? 'row' : ''}"><div class="session-info"><small>ENTRENAMIENTO EN CURSO · ${esc(gyms.find((x) => x.id === activeSession().gym_id)?.name)}</small><span id="clock"></span></div>${btn('Terminar', 'endSession()')}<small class="session-counts"></small></div>` : ''}<div id="view">${({ Inicio: home, Bloques: catalog, Liga: league, Comunidad: community, Perfil: profileView, Admin: adminView }[tab] || home)()}</div></main><nav>${[
+    )}</select></header>${activeSession() && (beta || tab !== 'Inicio') ? `<div class="panel session-bar ${beta ? 'row' : ''}"><div class="session-info"><small>ENTRENAMIENTO EN CURSO · ${esc(gyms.find((x) => x.id === activeSession().gym_id)?.name)}</small><span id="clock"></span></div>${btn('Terminar', 'endSession()')}<small class="session-counts"></small></div>` : ''}<div id="view">${({ Inicio: home, Bloques: catalog, Liga: () => leagueNav()+league(), Comunidad: communitySocial, Perfil: profileView, Admin: adminView }[tab] || home)()}</div></main><nav>${[
     ['Inicio', '⌂'],
     ['Bloques', '▦'],
     ['Liga', '♜'],
@@ -221,7 +221,7 @@ function render() {
   ]
     .map(
       ([t, i]) =>
-        `<button class="${tab === t ? 'active' : ''}" onclick="go('${t}')"><span>${i}</span>${t}</button>`,
+        `<button class="${tab === t ? 'active' : ''}" onclick="go('${t}')"><span>${i}</span>${t === 'Comunidad' ? 'Social' : t}</button>`,
     )
     .join('')}</nav>`;
   if (metadataMissing && ['Inicio', 'Perfil'].includes(tab))
@@ -232,7 +232,8 @@ function render() {
         ' pegues sin ficha de bloque disponible.</p>',
     );
   if (tab === 'Liga') loadRanking();
-  if (tab === 'Perfil') loadProfileExtras();
+  if (tab === 'Perfil') { loadProfileExtras(); socialLoadFeatured(); privateMedals(); }
+  if (tab === 'Comunidad') socialTab('feed');
   tick();
   let s = activeSession();
   if (s) {
@@ -352,16 +353,8 @@ function startSession() {
   });
 }
 function endSession() {
-  if (
-    !activeSession() ||
-    (activeSession().gym_id !== gym && !confirm('¿Terminar el entrenamiento del otro centro?'))
-  )
-    return;
-  run(async () => {
-    let summary = await q(api.rpc('finish_training', { target_session: activeSession().id }));
-    await refresh();
-    showSummary(summary);
-  });
+  if (!activeSession()) return;
+  socialFinishDialog();
 }
 function quickAttempt(id) {
   run(async () => {
@@ -404,12 +397,12 @@ function openExisting(id) {
   detail(id);
 }
 function newBlock(id) {
-  modal.innerHTML = `<h2>Proponer bloque</h2><p>${dot(id)}${esc(grade(id).name)}</p><form id="newblock"><label>Fotografía obligatoria<input type="file" name="photo" accept="image/*" required></label><p>Estilos (opcional)</p>${['Placa', 'Desplome', 'Techo', 'Coordinación', 'Regletas', 'Romos', 'Dinámico', 'Técnico'].map((s) => `<label style="display:block"><input class="check" type="checkbox" name="style" value="${s}"> ${s}</label>`).join('')}<button class="primary">Enviar propuesta</button></form>${btn('Cancelar', 'closeModal()')}`;
+  modal.innerHTML = `<h2>Proponer bloque</h2><p>${dot(id)}${esc(grade(id).name)}</p><form id="newblock"><label>Fotografía obligatoria<input type="file" name="photo" accept="image/*" required></label><small>Fotografía solo el bloque. Evita personas reconocibles, datos personales o imágenes sin autorización.</small><p>Estilos (opcional)</p>${['Placa', 'Desplome', 'Techo', 'Coordinación', 'Regletas', 'Romos', 'Dinámico', 'Técnico'].map((s) => `<label style="display:block"><input class="check" type="checkbox" name="style" value="${s}"> ${s}</label>`).join('')}<button class="primary">Enviar propuesta</button></form>${btn('Cancelar', 'closeModal()')}`;
   form('#newblock', async (f) => {
     let blob = await compress(f.get('photo')),
       path = `${user.id}/${crypto.randomUUID()}.jpg`;
     await q(api.storage.from('block-photos').upload(path, blob, { contentType: 'image/jpeg' }));
-    await q(
+    const newId = await q(
       api.rpc('propose_block', {
         target_gym: gym,
         target_grade: id,
@@ -420,10 +413,11 @@ function newBlock(id) {
     closeModal();
     await refresh();
     toast('Propuesta enviada');
+    if (newId && blocks.some(b => b.id === newId)) detail(newId);
   });
 }
 function reportBlock(id) {
-  modal.innerHTML = `<h2>Reportar bloque</h2><form id="report"><select aria-label="Motivo" name="reason"><option value="removed">Retirado</option><option value="duplicate">Duplicado</option><option value="other">Otro</option></select><textarea aria-label="Detalles" name="description" placeholder="Detalles"></textarea><button class="primary">Enviar aviso</button></form>${btn('Cancelar', 'closeModal()')}`;
+  modal.innerHTML = `<h2>Reportar bloque</h2><form id="report"><select aria-label="Motivo" name="reason"><option value="removed">Retirado</option><option value="duplicate">Duplicado</option><option value="other">Foto con personas, datos personales o contenido inapropiado / Otro</option></select><textarea aria-label="Detalles" name="description" placeholder="Detalles"></textarea><button class="primary">Enviar aviso</button></form>${btn('Cancelar', 'closeModal()')}`;
   form('#report', async (f) => {
     await q(
       api.rpc('report_block', {

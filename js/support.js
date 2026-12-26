@@ -32,7 +32,7 @@ function supportForm() {
           body: f.get('body'),
           target_gym: gym || null,
           image_path: path,
-          version: '0.8.3',
+          version: '0.9.0',
           device: f.has('diagnostics') ? navigator.userAgent.slice(0, 500) : null,
         }),
       );

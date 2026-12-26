@@ -646,7 +646,7 @@ function adminView() {
   return (
     administration() +
     (!beta && globalAdmin
-      ? `<section class="panel"><h2>Soporte y sugerencias</h2><p class="muted">Mensajes, respuestas y seguimiento de incidencias.</p>${btn('Abrir bandeja de soporte', 'supportList(true)', 'primary')}</section>`
+      ? `<section class="panel"><h2>Soporte y sugerencias</h2><p class="muted">Mensajes, respuestas y seguimiento de incidencias.</p>${btn('Abrir bandeja de soporte', 'supportList(true)', 'primary')}</section><section class="panel"><h2>Denuncias de comunidad</h2>${btn('Revisar denuncias','socialAdminReports()','primary')}</section>`
       : '')
   );
 }
